@@ -9,6 +9,8 @@ public struct QuestionBankManagementView: View {
     @State private var showShareSheet: Bool = false
     @State private var shareItems: [Any] = []
     @State private var showCopiedAlert: Bool = false
+    @State private var showDeleteUnusedConfirm: Bool = false
+    @State private var alertMessage: String = "تم النسخ إلى الحافظة بنجاح."
     
     public var body: some View {
         ZStack {
@@ -25,6 +27,9 @@ public struct QuestionBankManagementView: View {
                     
                     // كرت سحب الأسئلة التي ظهرت في الألعاب السابقة
                     exportPlayedQuestionsCard
+                    
+                    // كرت التحكم الكامل بالأسئلة غير المستخدمة (سحب + حذف)
+                    unusedQuestionsControlCard
                     
                     // شريط البحث في التصنيفات
                     searchBar
@@ -59,11 +64,118 @@ public struct QuestionBankManagementView: View {
         } message: {
             Text("تم تصفير سجل الأسئلة المستخدمة. جميع الأسئلة أصبحت متاحة الآن في المباريات الجديدة.")
         }
-        .alert("تم النسخ", isPresented: $showCopiedAlert) {
+        .alert("إشعار", isPresented: $showCopiedAlert) {
             Button("حسناً", role: .cancel) {}
         } message: {
-            Text("تم النسخ إلى الحافظة بنجاح.")
+            Text(alertMessage)
         }
+        .alert("تأكيد حذف الأسئلة غير المستخدمة", isPresented: $showDeleteUnusedConfirm) {
+            Button("تأكيد الحذف (\(viewModel.bankService.totalAvailableCount) سؤال)", role: .destructive) {
+                viewModel.bankService.deleteUnusedQuestions()
+                alertMessage = "تم حذف جميع الأسئلة غير المستخدمة بنجاح. يمكنك الآن استيراد أسئلة جديدة."
+                showCopiedAlert = true
+            }
+            Button("إلغاء", role: .cancel) {}
+        } message: {
+            Text("هل أنت متأكد من حذف جميع الأسئلة التي لم تُلعب بعد من البنك؟ الأسئلة المستخدمة في مبارياتك السابقة ستبقى محفوظة.")
+        }
+    }
+    
+    // MARK: - التحكم بالأسئلة غير المستخدمة (سحب + حذف)
+    private var unusedQuestionsControlCard: some View {
+        let unusedCount = viewModel.bankService.totalAvailableCount
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "tray.and.arrow.up.fill")
+                    .foregroundColor(AppTheme.success)
+                Text("الأسئلة غير المستخدمة (سحب وحذف):")
+                    .font(.headline)
+                    .fontWeight(.bold)
+                    .foregroundColor(AppTheme.success)
+                Spacer()
+                Text("\(unusedCount) سؤال")
+                    .font(.caption)
+                    .fontWeight(.black)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(AppTheme.success.opacity(0.8))
+                    .clipShape(Capsule())
+            }
+            
+            Text("يمكنك سحب الأسئلة التي لم تُستخدم بعد أو حذفها لتفريغ البنك واستيراد أسئلة جديدة.")
+                .font(.caption)
+                .foregroundColor(AppTheme.textSecondary)
+            
+            HStack(spacing: 10) {
+                Button(action: {
+                    if let url = viewModel.bankService.exportUnusedQuestionsFileURL() {
+                        shareItems = [url]
+                    } else {
+                        shareItems = [viewModel.bankService.exportUnusedQuestionsJSON()]
+                    }
+                    showShareSheet = true
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.up")
+                        Text("سحب غير المستخدمة JSON")
+                    }
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(AppTheme.success)
+                    .cornerRadius(12)
+                }
+                .disabled(unusedCount == 0)
+                .opacity(unusedCount == 0 ? 0.45 : 1.0)
+                
+                Button(action: {
+                    UIPasteboard.general.string = viewModel.bankService.exportUnusedQuestionsFormattedText()
+                    alertMessage = "تم نسخ الأسئلة غير المستخدمة إلى الحافظة بنجاح."
+                    showCopiedAlert = true
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "doc.on.doc.fill")
+                        Text("نسخ نصياً")
+                    }
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundColor(AppTheme.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(AppTheme.bgSecondary)
+                    .cornerRadius(12)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                    )
+                }
+                .disabled(unusedCount == 0)
+                .opacity(unusedCount == 0 ? 0.45 : 1.0)
+            }
+            
+            Button(action: {
+                showDeleteUnusedConfirm = true
+            }) {
+                HStack(spacing: 6) {
+                    Image(systemName: "trash.fill")
+                    Text("حذف جميع الأسئلة غير المستخدمة (\(unusedCount))")
+                }
+                .font(.caption)
+                .fontWeight(.bold)
+                .foregroundColor(AppTheme.error)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(AppTheme.error.opacity(0.14))
+                .cornerRadius(12)
+            }
+            .disabled(unusedCount == 0)
+            .opacity(unusedCount == 0 ? 0.45 : 1.0)
+        }
+        .padding(16)
+        .premiumCard(borderColor: AppTheme.success.opacity(0.3))
     }
     
     // MARK: - سحب الأسئلة التي ظهرت في الألعاب السابقة

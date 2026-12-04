@@ -13,6 +13,7 @@ public final class QuestionBankService: ObservableObject {
     private let tracker = UsedQuestionsTracker.shared
     private let queue = DispatchQueue(label: "com.sijal.questionBankQueue", attributes: .concurrent)
     private let clearedCategoriesKey = "sijal_cleared_categories"
+    private let deletedQuestionsKey = "sijal_deleted_question_ids"
     
     private var clearedCategoryRawValues: Set<String> {
         get {
@@ -20,6 +21,15 @@ public final class QuestionBankService: ObservableObject {
         }
         set {
             UserDefaults.standard.set(Array(newValue), forKey: clearedCategoriesKey)
+        }
+    }
+    
+    private var deletedQuestionIDs: Set<String> {
+        get {
+            Set(UserDefaults.standard.stringArray(forKey: deletedQuestionsKey) ?? [])
+        }
+        set {
+            UserDefaults.standard.set(Array(newValue), forKey: deletedQuestionsKey)
         }
     }
     
@@ -66,14 +76,15 @@ public final class QuestionBankService: ObservableObject {
                 }
             }
             
-            // تصنيف الأسئلة (مع استثناء الفئات التي قام المستخدم بتصفيرها/حذفها)
+            // تصنيف الأسئلة (مع استثناء الفئات والأسئلة التي قام المستخدم بحذفها)
             let cleared = self.clearedCategoryRawValues
+            let deletedIDs = self.deletedQuestionIDs
             var grouped: [QuestionCategory: [Question]] = [:]
             for cat in QuestionCategory.allCases {
                 grouped[cat] = []
             }
             var filteredList: [Question] = []
-            for q in loadedList where !cleared.contains(q.category.rawValue) {
+            for q in loadedList where !cleared.contains(q.category.rawValue) && !deletedIDs.contains(q.id) {
                 grouped[q.category, default: []].append(q)
                 filteredList.append(q)
             }
@@ -225,11 +236,14 @@ public final class QuestionBankService: ObservableObject {
             let updatedList = self.allQuestions + added
             var grouped = self.questionsByCategory
             var cleared = self.clearedCategoryRawValues
+            var deletedIDs = self.deletedQuestionIDs
             for q in added {
                 grouped[q.category, default: []].append(q)
                 cleared.remove(q.category.rawValue)
+                deletedIDs.remove(q.id)
             }
             self.clearedCategoryRawValues = cleared
+            self.deletedQuestionIDs = deletedIDs
             
             DispatchQueue.main.async {
                 self.allQuestions = updatedList
@@ -325,5 +339,113 @@ public final class QuestionBankService: ObservableObject {
             }
         }
         return text
+    }
+    
+    // MARK: - التحكم الكامل في الأسئلة غير المستخدمة (سحب + حذف)
+    
+    /// جلب الأسئلة التي لم يتم استخدامها بعد (للبنك كاملاً أو لفئة محددة)
+    public func fetchUnusedQuestions(for category: QuestionCategory? = nil) -> [Question] {
+        let usedIDs = tracker.getAllUsedIDs()
+        if let cat = category {
+            return (questionsByCategory[cat] ?? []).filter { !usedIDs.contains($0.id) }
+        }
+        return allQuestions.filter { !usedIDs.contains($0.id) }
+    }
+    
+    /// سحب الأسئلة غير المستخدمة بصيغة JSON
+    public func exportUnusedQuestionsJSON(for category: QuestionCategory? = nil) -> String {
+        let list = fetchUnusedQuestions(for: category)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? encoder.encode(list), let str = String(data: data, encoding: .utf8) {
+            return str
+        }
+        return "[]"
+    }
+    
+    /// حفظ الأسئلة غير المستخدمة كملف JSON للمشاركة
+    public func exportUnusedQuestionsFileURL(for category: QuestionCategory? = nil) -> URL? {
+        let jsonStr = exportUnusedQuestionsJSON(for: category)
+        let fileName = category != nil ? "ALSAFAHEEN_Unused_\(category!.rawValue).json" : "ALSAFAHEEN_Unused_Questions.json"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+        do {
+            try jsonStr.write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+    
+    /// سحب الأسئلة غير المستخدمة كنص منسق
+    public func exportUnusedQuestionsFormattedText(for category: QuestionCategory? = nil) -> String {
+        let list = fetchUnusedQuestions(for: category)
+        var text = "═══════════════════════════════════════\n"
+        text += "📝 الأسئلة غير المستخدمة (\(list.count) سؤال)\n"
+        text += "═══════════════════════════════════════\n\n"
+        
+        let catsToShow = category != nil ? [category!] : QuestionCategory.allCases
+        for cat in catsToShow {
+            let catQuestions = list.filter { $0.category == cat }
+            if !catQuestions.isEmpty {
+                text += "📂 【 \(cat.titleArabic) 】 (\(catQuestions.count) سؤال)\n"
+                for (index, q) in catQuestions.enumerated() {
+                    text += "  \(index + 1). [\(q.difficulty.points) ن] \(q.text)\n"
+                    text += "     الإجابة: \(q.answer)\n\n"
+                }
+            }
+        }
+        return text
+    }
+    
+    /// حذف الأسئلة غير المستخدمة (من البنك كاملاً أو من فئة محددة)
+    public func deleteUnusedQuestions(for category: QuestionCategory? = nil) {
+        let usedIDs = tracker.getAllUsedIDs()
+        queue.async(flags: .barrier) {
+            var deleted = self.deletedQuestionIDs
+            let toDelete: [Question]
+            if let cat = category {
+                toDelete = (self.questionsByCategory[cat] ?? []).filter { !usedIDs.contains($0.id) }
+            } else {
+                toDelete = self.allQuestions.filter { !usedIDs.contains($0.id) }
+            }
+            let removeSet = Set(toDelete.map { $0.id })
+            deleted.formUnion(removeSet)
+            self.deletedQuestionIDs = deleted
+            
+            let updatedList = self.allQuestions.filter { !removeSet.contains($0.id) }
+            var grouped = self.questionsByCategory
+            if let cat = category {
+                grouped[cat] = (grouped[cat] ?? []).filter { !removeSet.contains($0.id) }
+            } else {
+                for cat in QuestionCategory.allCases {
+                    grouped[cat] = (grouped[cat] ?? []).filter { !removeSet.contains($0.id) }
+                }
+            }
+            
+            DispatchQueue.main.async {
+                self.allQuestions = updatedList
+                self.questionsByCategory = grouped
+                self.totalQuestionsCount = updatedList.count
+            }
+        }
+    }
+    
+    /// حذف سؤال واحد محدد من البنك
+    public func deleteQuestion(_ question: Question) {
+        queue.async(flags: .barrier) {
+            var deleted = self.deletedQuestionIDs
+            deleted.insert(question.id)
+            self.deletedQuestionIDs = deleted
+            
+            let updatedList = self.allQuestions.filter { $0.id != question.id }
+            var grouped = self.questionsByCategory
+            grouped[question.category] = (grouped[question.category] ?? []).filter { $0.id != question.id }
+            
+            DispatchQueue.main.async {
+                self.allQuestions = updatedList
+                self.questionsByCategory = grouped
+                self.totalQuestionsCount = updatedList.count
+            }
+        }
     }
 }

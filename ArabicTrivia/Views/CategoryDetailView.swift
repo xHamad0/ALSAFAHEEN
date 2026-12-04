@@ -12,6 +12,8 @@ public struct CategoryDetailView: View {
     @State private var isShowingQuestionsList: Bool = true
     @State private var showResetUsedConfirm: Bool = false
     @State private var showDeleteCategoryConfirm: Bool = false
+    @State private var showDeleteUnusedConfirm: Bool = false
+    @State private var questionToDelete: Question? = nil
     
     public var body: some View {
         ZStack {
@@ -107,6 +109,51 @@ public struct CategoryDetailView: View {
                         
                         Divider().background(Color.white.opacity(0.08))
                         
+                        // سحب وحذف الأسئلة غير المستخدمة لهذه الفئة
+                        let unusedInCat = questionBank.availableCount(for: category)
+                        HStack(spacing: 10) {
+                            Button(action: {
+                                if let url = questionBank.exportUnusedQuestionsFileURL(for: category) {
+                                    shareItems = [url]
+                                } else {
+                                    shareItems = [questionBank.exportUnusedQuestionsJSON(for: category)]
+                                }
+                                showShareSheet = true
+                            }) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "tray.and.arrow.up.fill")
+                                    Text("سحب غير المستخدمة (\(unusedInCat))")
+                                }
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 42)
+                                .background(AppTheme.success)
+                                .cornerRadius(12)
+                            }
+                            .disabled(unusedInCat == 0)
+                            .opacity(unusedInCat == 0 ? 0.45 : 1.0)
+                            
+                            Button(action: {
+                                showDeleteUnusedConfirm = true
+                            }) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "trash.slash.fill")
+                                    Text("حذف غير المستخدمة")
+                                }
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundColor(AppTheme.error)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 42)
+                                .background(AppTheme.error.opacity(0.14))
+                                .cornerRadius(12)
+                            }
+                            .disabled(unusedInCat == 0)
+                            .opacity(unusedInCat == 0 ? 0.45 : 1.0)
+                        }
+                        
                         // أزرار تصفير الفئة مع تأكيد الحذف
                         HStack(spacing: 10) {
                             Button(action: {
@@ -163,6 +210,16 @@ public struct CategoryDetailView: View {
                         Button("إلغاء", role: .cancel) {}
                     } message: {
                         Text("تحذير: هل أنت متأكد من حذف جميع أسئلة فئة «\(category.titleArabic)» نهائياً؟ تأكد من سحب نسخة قبل الحذف.")
+                    }
+                    .alert("تأكيد حذف غير المستخدمة", isPresented: $showDeleteUnusedConfirm) {
+                        Button("تأكيد الحذف", role: .destructive) {
+                            questionBank.deleteUnusedQuestions(for: category)
+                            copiedMessage = "تم حذف الأسئلة غير المستخدمة في فئة «\(category.titleArabic)»."
+                            showCopiedAlert = true
+                        }
+                        Button("إلغاء", role: .cancel) {}
+                    } message: {
+                        Text("هل أنت متأكد من حذف جميع الأسئلة غير المستخدمة في فئة «\(category.titleArabic)»؟")
                     }
                     
                     // تفصيل مستويات الصعوبة والنقاط
@@ -245,6 +302,17 @@ public struct CategoryDetailView: View {
                                             .padding(.vertical, 2)
                                             .background(q.difficulty.primaryColor)
                                             .cornerRadius(6)
+                                        
+                                        Button(action: {
+                                            questionToDelete = q
+                                        }) {
+                                            Image(systemName: "trash.fill")
+                                                .font(.caption)
+                                                .foregroundColor(AppTheme.error)
+                                                .padding(6)
+                                                .background(AppTheme.error.opacity(0.12))
+                                                .clipShape(Circle())
+                                        }
                                     }
                                     
                                     if let opts = q.options, !opts.isEmpty {
@@ -281,10 +349,20 @@ public struct CategoryDetailView: View {
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(items: shareItems)
         }
-        .alert("تم النسخ", isPresented: $showCopiedAlert) {
+        .alert("إشعار", isPresented: $showCopiedAlert) {
             Button("حسناً", role: .cancel) {}
         } message: {
             Text(copiedMessage)
+        }
+        .alert(item: $questionToDelete) { q in
+            Alert(
+                title: Text("تأكيد حذف السؤال"),
+                message: Text("هل أنت متأكد من حذف هذا السؤال؟\n«\(q.text)»"),
+                primaryButton: .destructive(Text("حذف")) {
+                    questionBank.deleteQuestion(q)
+                },
+                secondaryButton: .cancel(Text("إلغاء"))
+            )
         }
     }
     
