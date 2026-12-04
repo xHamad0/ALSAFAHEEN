@@ -79,6 +79,16 @@ public final class UsedQuestionsTracker: ObservableObject {
         saveToDisk()
     }
     
+    /// تصفير سجل الاستخدام لفئة معينة فقط عبر إزالة معرفات أسئلتها
+    public func resetCategoryHistory(questionIDs: [String]) {
+        queue.sync(flags: .barrier) {
+            for id in questionIDs {
+                usedQuestionIDs.remove(id)
+            }
+        }
+        saveToDisk()
+    }
+    
     /// إعادة ضبط سجل الأسئلة بالكامل (بعد تأكيد المستخدم)
     public func resetHistory() {
         queue.sync(flags: .barrier) {

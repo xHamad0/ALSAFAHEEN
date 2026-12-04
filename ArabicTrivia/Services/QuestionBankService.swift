@@ -12,6 +12,16 @@ public final class QuestionBankService: ObservableObject {
     
     private let tracker = UsedQuestionsTracker.shared
     private let queue = DispatchQueue(label: "com.sijal.questionBankQueue", attributes: .concurrent)
+    private let clearedCategoriesKey = "sijal_cleared_categories"
+    
+    private var clearedCategoryRawValues: Set<String> {
+        get {
+            Set(UserDefaults.standard.stringArray(forKey: clearedCategoriesKey) ?? [])
+        }
+        set {
+            UserDefaults.standard.set(Array(newValue), forKey: clearedCategoriesKey)
+        }
+    }
     
     private init() {
         loadAllQuestions()
@@ -56,19 +66,22 @@ public final class QuestionBankService: ObservableObject {
                 }
             }
             
-            // تصنيف الأسئلة
+            // تصنيف الأسئلة (مع استثناء الفئات التي قام المستخدم بتصفيرها/حذفها)
+            let cleared = self.clearedCategoryRawValues
             var grouped: [QuestionCategory: [Question]] = [:]
             for cat in QuestionCategory.allCases {
                 grouped[cat] = []
             }
-            for q in loadedList {
+            var filteredList: [Question] = []
+            for q in loadedList where !cleared.contains(q.category.rawValue) {
                 grouped[q.category, default: []].append(q)
+                filteredList.append(q)
             }
             
             DispatchQueue.main.async {
-                self.allQuestions = loadedList
+                self.allQuestions = filteredList
                 self.questionsByCategory = grouped
-                self.totalQuestionsCount = loadedList.count
+                self.totalQuestionsCount = filteredList.count
                 self.isLoaded = true
             }
         }
@@ -211,9 +224,12 @@ public final class QuestionBankService: ObservableObject {
             
             let updatedList = self.allQuestions + added
             var grouped = self.questionsByCategory
+            var cleared = self.clearedCategoryRawValues
             for q in added {
                 grouped[q.category, default: []].append(q)
+                cleared.remove(q.category.rawValue)
             }
+            self.clearedCategoryRawValues = cleared
             
             DispatchQueue.main.async {
                 self.allQuestions = updatedList
@@ -221,5 +237,93 @@ public final class QuestionBankService: ObservableObject {
                 self.totalQuestionsCount = updatedList.count
             }
         }
+    }
+    
+    // MARK: - تصفير فئة معينة وسحب الأسئلة المستخدمة
+    
+    /// تصفير سجل الأسئلة المستخدمة لفئة معينة فقط لتعود متاحة للعب
+    public func resetCategoryUsedHistory(for category: QuestionCategory) {
+        let ids = (questionsByCategory[category] ?? []).map { $0.id }
+        tracker.resetCategoryHistory(questionIDs: ids)
+        objectWillChange.send()
+    }
+    
+    /// حذف/تصفير جميع أسئلة فئة معينة من البنك
+    public func clearQuestions(for category: QuestionCategory) {
+        let ids = (questionsByCategory[category] ?? []).map { $0.id }
+        tracker.resetCategoryHistory(questionIDs: ids)
+        
+        queue.async(flags: .barrier) {
+            var cleared = self.clearedCategoryRawValues
+            cleared.insert(category.rawValue)
+            self.clearedCategoryRawValues = cleared
+            
+            let updatedList = self.allQuestions.filter { $0.category != category }
+            var grouped = self.questionsByCategory
+            grouped[category] = []
+            
+            DispatchQueue.main.async {
+                self.allQuestions = updatedList
+                self.questionsByCategory = grouped
+                self.totalQuestionsCount = updatedList.count
+            }
+        }
+    }
+    
+    /// استعادة الأسئلة المدمجة لفئة معينة بعد حذفها
+    public func restoreBundledQuestions(for category: QuestionCategory) {
+        var cleared = clearedCategoryRawValues
+        cleared.remove(category.rawValue)
+        clearedCategoryRawValues = cleared
+        loadAllQuestions()
+    }
+    
+    /// جميع الأسئلة التي ظهرت في الألعاب السابقة
+    public func fetchUsedQuestions() -> [Question] {
+        let usedIDs = tracker.getAllUsedIDs()
+        return allQuestions.filter { usedIDs.contains($0.id) }
+    }
+    
+    /// سحب الأسئلة التي ظهرت في الألعاب السابقة بصيغة JSON
+    public func exportUsedQuestionsJSON() -> String {
+        let usedList = fetchUsedQuestions()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? encoder.encode(usedList), let str = String(data: data, encoding: .utf8) {
+            return str
+        }
+        return "[]"
+    }
+    
+    /// حفظ الأسئلة التي ظهرت في الألعاب السابقة كملف JSON للمشاركة
+    public func exportUsedQuestionsFileURL() -> URL? {
+        let jsonStr = exportUsedQuestionsJSON()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ALSAFAHEEN_Played_Questions.json")
+        do {
+            try jsonStr.write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+    
+    /// سحب الأسئلة التي ظهرت في الألعاب السابقة كنص منسق
+    public func exportUsedQuestionsFormattedText() -> String {
+        let usedList = fetchUsedQuestions()
+        var text = "═══════════════════════════════════════\n"
+        text += "🎮 الأسئلة التي ظهرت في الألعاب السابقة (\(usedList.count) سؤال)\n"
+        text += "═══════════════════════════════════════\n\n"
+        
+        for cat in QuestionCategory.allCases {
+            let catQuestions = usedList.filter { $0.category == cat }
+            if !catQuestions.isEmpty {
+                text += "📂 【 \(cat.titleArabic) 】 (\(catQuestions.count) سؤال)\n"
+                for (index, q) in catQuestions.enumerated() {
+                    text += "  \(index + 1). [\(q.difficulty.points) ن] \(q.text)\n"
+                    text += "     الإجابة: \(q.answer)\n\n"
+                }
+            }
+        }
+        return text
     }
 }

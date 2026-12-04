@@ -23,6 +23,9 @@ public struct QuestionBankManagementView: View {
                     // كرت سحب وتصدير الأسئلة مقسمة في فئاتها (Requirement 1)
                     exportQuestionsCard
                     
+                    // كرت سحب الأسئلة التي ظهرت في الألعاب السابقة
+                    exportPlayedQuestionsCard
+                    
                     // شريط البحث في التصنيفات
                     searchBar
                     
@@ -59,8 +62,86 @@ public struct QuestionBankManagementView: View {
         .alert("تم النسخ", isPresented: $showCopiedAlert) {
             Button("حسناً", role: .cancel) {}
         } message: {
-            Text("تم نسخ جميع الأسئلة مقسمة في فئاتها إلى الحافظة بنجاح.")
+            Text("تم النسخ إلى الحافظة بنجاح.")
         }
+    }
+    
+    // MARK: - سحب الأسئلة التي ظهرت في الألعاب السابقة
+    private var exportPlayedQuestionsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "gamecontroller.fill")
+                    .foregroundColor(AppTheme.info)
+                Text("سحب الأسئلة التي ظهرت في الألعاب:")
+                    .font(.headline)
+                    .fontWeight(.bold)
+                    .foregroundColor(AppTheme.info)
+                Spacer()
+                Text("\(viewModel.tracker.totalUsedCount) سؤال")
+                    .font(.caption)
+                    .fontWeight(.black)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(AppTheme.info.opacity(0.8))
+                    .clipShape(Capsule())
+            }
+            
+            Text("اسحب جميع الأسئلة التي لُعبت وظهرت في مبارياتك السابقة لتحتفظ بها أو تشاركها.")
+                .font(.caption)
+                .foregroundColor(AppTheme.textSecondary)
+            
+            HStack(spacing: 10) {
+                Button(action: {
+                    if let url = viewModel.bankService.exportUsedQuestionsFileURL() {
+                        shareItems = [url]
+                        showShareSheet = true
+                    } else {
+                        shareItems = [viewModel.bankService.exportUsedQuestionsJSON()]
+                        showShareSheet = true
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.up")
+                        Text("سحب ملف JSON")
+                    }
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(AppTheme.info)
+                    .cornerRadius(12)
+                }
+                .disabled(viewModel.tracker.totalUsedCount == 0)
+                .opacity(viewModel.tracker.totalUsedCount == 0 ? 0.45 : 1.0)
+                
+                Button(action: {
+                    UIPasteboard.general.string = viewModel.bankService.exportUsedQuestionsFormattedText()
+                    showCopiedAlert = true
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "doc.on.doc.fill")
+                        Text("نسخ الأسئلة نصياً")
+                    }
+                    .font(.caption)
+                    .fontWeight(.bold)
+                    .foregroundColor(AppTheme.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(AppTheme.bgSecondary)
+                    .cornerRadius(12)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                    )
+                }
+                .disabled(viewModel.tracker.totalUsedCount == 0)
+                .opacity(viewModel.tracker.totalUsedCount == 0 ? 0.45 : 1.0)
+            }
+        }
+        .padding(16)
+        .premiumCard(borderColor: AppTheme.info.opacity(0.3))
     }
     
     // MARK: - Honest Real Count Card
@@ -130,7 +211,7 @@ public struct QuestionBankManagementView: View {
                     .foregroundColor(AppTheme.goldPrimary)
             }
             
-            Text("يمكنك سحب وتصدير كامل أسئلة البنك مقسمة ومصنفة بحسب الفئات الـ 26 بصيغة JSON أو كنص منسق.")
+            Text("يمكنك سحب وتصدير كامل أسئلة البنك مقسمة ومصنفة بحسب الفئات بصيغة JSON أو كنص منسق.")
                 .font(.caption)
                 .foregroundColor(AppTheme.textSecondary)
             

@@ -82,6 +82,11 @@
 		6D729EE6E72D5A3A834AB8B9 /* world_cup.json in Resources */ = {isa = PBXBuildFile; fileRef = 142DC35F704A5CB2A87690A0 /* world_cup.json */; };
 		B3E4916D742E57E59ABF74B9 /* world_history.json in Resources */ = {isa = PBXBuildFile; fileRef = 9DB5DE0FFB335C649DBB67F9 /* world_history.json */; };
 		37EFF7D53B465289B7771169 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 72AEB60743C5540E964CE385 /* Assets.xcassets */; };
+		971B6D29298D41A6B02EB593 /* animals_only.json in Resources */ = {isa = PBXBuildFile; fileRef = 1C0CDEE3AA2C457CB02D1EF0 /* animals_only.json */; };
+		CD86A604DFA1431B9B51992E /* qassim_region.json in Resources */ = {isa = PBXBuildFile; fileRef = FA2FC607138F4E88A88F6357 /* qassim_region.json */; };
+		F867D24CD5F54520B87CA0E6 /* which_country.json in Resources */ = {isa = PBXBuildFile; fileRef = C8C5689EE78A4831B95A98DE /* which_country.json */; };
+		D55DEA8E8E11455FB242474A /* football_letters.json in Resources */ = {isa = PBXBuildFile; fileRef = 889D951E87B940F6B6BD4B8C /* football_letters.json */; };
+		6A96C9A7D1794863BCE63DC1 /* player_career.json in Resources */ = {isa = PBXBuildFile; fileRef = 204B3497FB304C9A9935DA5C /* player_career.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -162,6 +167,11 @@
 		9DB5DE0FFB335C649DBB67F9 /* world_history.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "world_history.json"; sourceTree = "<group>"; };
 		72AEB60743C5540E964CE385 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		80CBD7C6317058EC89925281 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		1C0CDEE3AA2C457CB02D1EF0 /* animals_only.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = animals_only.json; sourceTree = "<group>"; };
+		FA2FC607138F4E88A88F6357 /* qassim_region.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = qassim_region.json; sourceTree = "<group>"; };
+		C8C5689EE78A4831B95A98DE /* which_country.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = which_country.json; sourceTree = "<group>"; };
+		889D951E87B940F6B6BD4B8C /* football_letters.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = football_letters.json; sourceTree = "<group>"; };
+		204B3497FB304C9A9935DA5C /* player_career.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = player_career.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -265,6 +275,11 @@
 				72D9E9E7C1295A5D8FFDF5AF /* islamic_general.json */,
 				73F5959AFF4A57B0989F267E /* islamic_history.json */,
 				99D23D9802AD5989AB55278C /* letters.json */,
+				204B3497FB304C9A9935DA5C /* player_career.json */,
+				889D951E87B940F6B6BD4B8C /* football_letters.json */,
+				C8C5689EE78A4831B95A98DE /* which_country.json */,
+				FA2FC607138F4E88A88F6357 /* qassim_region.json */,
+				1C0CDEE3AA2C457CB02D1EF0 /* animals_only.json */,
 				592924BE772854A4916FCD86 /* literature_books.json */,
 				47AA0DBA972853A4808747F9 /* mathematics.json */,
 				3CB2B2BCAB275C4BBCAF9B00 /* miscellaneous.json */,
@@ -361,6 +376,11 @@
 				9C24D1417D5A5789A84D9AD5 /* islamic_general.json in Resources */,
 				249F33580D4B5558AF2B1035 /* islamic_history.json in Resources */,
 				51AA3FB5EDF655DBB449C894 /* letters.json in Resources */,
+				6A96C9A7D1794863BCE63DC1 /* player_career.json in Resources */,
+				D55DEA8E8E11455FB242474A /* football_letters.json in Resources */,
+				F867D24CD5F54520B87CA0E6 /* which_country.json in Resources */,
+				CD86A604DFA1431B9B51992E /* qassim_region.json in Resources */,
+				971B6D29298D41A6B02EB593 /* animals_only.json in Resources */,
 				39D4EB08638B535BA3C02FD0 /* literature_books.json in Resources */,
 				3EFEAD6576BA50378434AB3C /* mathematics.json in Resources */,
 				CCA3426E4FC852F98727B12C /* miscellaneous.json in Resources */,

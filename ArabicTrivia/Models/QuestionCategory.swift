@@ -29,6 +29,11 @@ public enum QuestionCategory: String, Codable, CaseIterable, Identifiable {
     case arabWorld = "arab_world"
     case miscellaneous = "miscellaneous"
     case letters = "letters"
+    case animalsOnly = "animals_only"
+    case qassimRegion = "qassim_region"
+    case whichCountry = "which_country"
+    case footballLetters = "football_letters"
+    case playerCareer = "player_career"
     
     public var id: String { rawValue }
     
@@ -60,6 +65,11 @@ public enum QuestionCategory: String, Codable, CaseIterable, Identifiable {
         case .arabWorld: return "العالم العربي"
         case .miscellaneous: return "المعلومات المتنوعة"
         case .letters: return "الحروف"
+        case .animalsOnly: return "حيوانات"
+        case .qassimRegion: return "منطقة القصيم"
+        case .whichCountry: return "ما هي الدولة"
+        case .footballLetters: return "حروف كروية"
+        case .playerCareer: return "مسيرة لاعب"
         }
     }
     
@@ -91,6 +101,11 @@ public enum QuestionCategory: String, Codable, CaseIterable, Identifiable {
         case .arabWorld: return "map.fill"
         case .miscellaneous: return "square.grid.2x2.fill"
         case .letters: return "character.book.closed.fill"
+        case .animalsOnly: return "pawprint.fill"
+        case .qassimRegion: return "map.circle.fill"
+        case .whichCountry: return "globe.americas.fill"
+        case .footballLetters: return "soccerball.inverse"
+        case .playerCareer: return "figure.soccer"
         }
     }
     
@@ -126,6 +141,16 @@ public enum QuestionCategory: String, Codable, CaseIterable, Identifiable {
             return Color(hex: "#F97316")
         case .letters:
             return Color(hex: "#D946EF")
+        case .animalsOnly:
+            return Color(hex: "#65A30D")
+        case .qassimRegion:
+            return Color(hex: "#059669")
+        case .whichCountry:
+            return Color(hex: "#0284C7")
+        case .footballLetters:
+            return Color(hex: "#EA580C")
+        case .playerCareer:
+            return Color(hex: "#DC2626")
         }
     }
 }

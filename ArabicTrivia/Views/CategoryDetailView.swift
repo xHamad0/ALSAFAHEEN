@@ -3,13 +3,15 @@ import SwiftUI
 /// شاشة تفاصيل التصنيف مع إمكانية سحب وتصدير الأسئلة مقسمة في فئاتها (Requirement 1)
 public struct CategoryDetailView: View {
     let category: QuestionCategory
-    let questionBank = QuestionBankService.shared
+    @ObservedObject var questionBank = QuestionBankService.shared
     
     @State private var showShareSheet: Bool = false
     @State private var shareItems: [Any] = []
     @State private var showCopiedAlert: Bool = false
     @State private var copiedMessage: String = ""
     @State private var isShowingQuestionsList: Bool = true
+    @State private var showResetUsedConfirm: Bool = false
+    @State private var showDeleteCategoryConfirm: Bool = false
     
     public var body: some View {
         ZStack {
@@ -102,9 +104,66 @@ public struct CategoryDetailView: View {
                                 )
                             }
                         }
+                        
+                        Divider().background(Color.white.opacity(0.08))
+                        
+                        // أزرار تصفير الفئة مع تأكيد الحذف
+                        HStack(spacing: 10) {
+                            Button(action: {
+                                showResetUsedConfirm = true
+                            }) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "arrow.counterclockwise")
+                                    Text("تصفير سجل اللعب للفئة")
+                                }
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundColor(AppTheme.goldPrimary)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 42)
+                                .background(AppTheme.goldPrimary.opacity(0.14))
+                                .cornerRadius(12)
+                            }
+                            
+                            Button(action: {
+                                showDeleteCategoryConfirm = true
+                            }) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "trash.fill")
+                                    Text("حذف أسئلة الفئة")
+                                }
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundColor(AppTheme.error)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 42)
+                                .background(AppTheme.error.opacity(0.14))
+                                .cornerRadius(12)
+                            }
+                        }
                     }
                     .padding(16)
                     .premiumCard()
+                    .alert("تصفير سجل لعب «\(category.titleArabic)»", isPresented: $showResetUsedConfirm) {
+                        Button("تأكيد التصفير", role: .destructive) {
+                            questionBank.resetCategoryUsedHistory(for: category)
+                            copiedMessage = "تم تصفير سجل اللعب لفئة «\(category.titleArabic)» وأصبحت جميع أسئلتها متاحة."
+                            showCopiedAlert = true
+                        }
+                        Button("إلغاء", role: .cancel) {}
+                    } message: {
+                        Text("هل أنت متأكد من تصفير الأسئلة الملعوبة في هذه الفئة فقط؟")
+                    }
+                    .alert("تأكيد حذف أسئلة الفئة", isPresented: $showDeleteCategoryConfirm) {
+                        Button("تأكيد الحذف", role: .destructive) {
+                            questionBank.clearQuestions(for: category)
+                            copiedMessage = "تم حذف جميع أسئلة فئة «\(category.titleArabic)» من البنك."
+                            showCopiedAlert = true
+                        }
+                        Button("إلغاء", role: .cancel) {}
+                    } message: {
+                        Text("تحذير: هل أنت متأكد من حذف جميع أسئلة فئة «\(category.titleArabic)» نهائياً؟ تأكد من سحب نسخة قبل الحذف.")
+                    }
                     
                     // تفصيل مستويات الصعوبة والنقاط
                     VStack(alignment: .leading, spacing: 14) {
